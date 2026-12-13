@@ -2911,6 +2911,12 @@ if ("arduino" in env.subst("$PIOFRAMEWORK")) and ("espidf" not in env.subst("$PI
             for file in files:
                 if file.strip().endswith(".a"):
                     shutil.copyfile(file, str(Path(lib_dst) / file.split(os.path.sep)[-1]))
+        # mbedTLS builds its own libraries one folder deeper (esp-idf/mbedtls/mbedtls/library); copy them too, the TLS
+        # one as libmbedtls_2.a as in the prebuilt libraries, or a custom_sdkconfig that enables TLS fails to link.
+        nested = Path(lib_src) / "mbedtls" / "mbedtls"
+        for found in nested.rglob("*.a"):
+            name = "libmbedtls_2.a" if found.name == "libmbedtls.a" else found.name
+            shutil.copyfile(str(found), str(Path(lib_dst) / name))
 
         _replace_copy(str(Path(lib_dst) / "libspi_flash.a"), str(Path(mem_var) / "libspi_flash.a"))
         _replace_copy(str(Path(env_build) / "memory.ld"), str(Path(ld_dst) / "memory.ld"))
